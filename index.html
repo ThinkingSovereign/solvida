@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B101A">
+<title>Предварительная оценка ситуации</title>
+<style>
+  :root{
+    --bg-1:#0B101A;
+    --bg-2:#151B2E;
+    --card-bg:rgba(255,255,255,0.05);
+    --card-border:rgba(255,255,255,0.08);
+    --text:#FDFDFD;
+    --text-dim:rgba(255,255,255,0.55);
+    --accent:#6366F1;
+    --accent-2:#8B5CF6;
+    --accent-glow:rgba(99,102,241,0.35);
+    --success:#10B981;
+    --danger:#EF4444;
+    --radius:24px;
+    --font:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,sans-serif;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-right:env(safe-area-inset-right,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+    --safe-left:env(safe-area-inset-left,0px);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  html{height:-webkit-fill-available;}
+
+  body{
+    font-family:var(--font);
+    color:var(--text);
+    background:var(--bg-1);
+    /* Живой градиентный фон */
+    background:
+      radial-gradient(1000px 600px at 10% -10%, rgba(99,102,241,0.25), transparent 60%),
+      radial-gradient(800px 500px at 110% 10%, rgba(139,92,246,0.20), transparent 60%),
+      radial-gradient(700px 500px at 50% 120%, rgba(16,185,129,0.12), transparent 60%),
+      linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    min-height:100vh;
+    min-height:100dvh;
+    min-height:-webkit-fill-available;
+    /* Учёт safe-area + скролл, если контент выше экрана */
+    padding:
+      calc(var(--safe-top) + 16px)
+      calc(var(--safe-right) + 16px)
+      calc(var(--safe-bottom) + 16px)
+      calc(var(--safe-left) + 16px);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;
+  }
+
+  /* Обёртка, чтобы карточка центрировалась по вертикали, когда помещается */
+  .stage{
+    width:100%;
+    max-width:460px;
+    margin:auto 0;
+    padding:24px 0 8px;
+    min-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .card{
+    position:relative;
+    width:100%;
+    background:var(--card-bg);
+    backdrop-filter:blur(24px) saturate(160%);
+    -webkit-backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:28px 22px;
+    box-shadow:
+      0 30px 60px rgba(0,0,0,0.45),
+      inset 0 1px 0 rgba(255,255,255,0.06);
+    overflow:hidden;
+    animation:cardIn .5s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(12px) scale(.98);}to{opacity:1;transform:none;}}
+
+  .dossier-num{
+    position:absolute;
+    top:14px;right:18px;
+    font-size:54px;font-weight:800;
+    color:rgba(255,255,255,0.04);
+    pointer-events:none;
+    letter-spacing:-0.04em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .progress-track{
+    height:5px;
+    background:rgba(255,255,255,0.08);
+    border-radius:999px;
+    margin-bottom:22px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    border-radius:999px;
+    transition:width .4s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 0 12px var(--accent-glow);
+  }
+
+  .step-icon{
+    width:44px;height:44px;border-radius:14px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    font-size:22px;margin-bottom:14px;
+    box-shadow:0 8px 20px var(--accent-glow);
+  }
+
+  h1.intro-title,h2.question{
+    font-size:22px;font-weight:700;margin:0 0 10px;
+    letter-spacing:-0.02em;line-height:1.25;
+  }
+  p.intro-text{
+    font-size:15px;color:var(--text-dim);
+    margin-bottom:22px;line-height:1.55;
+  }
+
+  .options{display:flex;flex-direction:column;gap:10px;margin-bottom:6px;}
+  .option{
+    position:relative;
+    padding:15px 16px;
+    border:1px solid var(--card-border);
+    border-radius:14px;
+    background:rgba(255,255,255,0.03);
+    cursor:pointer;
+    transition:transform .15s ease, background .2s, border-color .2s;
+    display:flex;align-items:center;gap:12px;
+    font-size:15px;line-height:1.35;
+    user-select:none;
+  }
+  .option:active{transform:scale(0.985);}
+  .option.selected{
+    border-color:transparent;
+    background:
+      linear-gradient(var(--card-bg),var(--card-bg)) padding-box,
+      linear-gradient(135deg,var(--accent),var(--accent-2)) border-box;
+    border:1px solid transparent;
+    box-shadow:0 6px 18px -6px var(--accent-glow);
+  }
+  .option input{position:absolute;opacity:0;pointer-events:none;}
+  .mark{
+    width:20px;height:20px;border-radius:50%;
+    border:1.5px solid rgba(255,255,255,0.25);
+    flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .2s;
+  }
+  .option.selected .mark{
+    border-color:transparent;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  }
+  .option.selected .mark::after{
+    content:'';width:8px;height:8px;border-radius:50%;background:#fff;
+    animation:pop .25s ease;
+  }
+  /* Для чекбоксов — квадратная метка */
+  .option[data-type="checkbox"] .mark{border-radius:6px;}
+  .option[data-type="checkbox"].selected .mark::after{
+    width:10px;height:10px;border-radius:2px;
+    background:
+      linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:inset 0 0 0 2px #fff;
+    background:#fff;
+  }
+  @keyframes pop{from{transform:scale(0);}to{transform:scale(1);}}
+
+  /* Поля ввода: font-size строго 16px, чтобы iOS не зумил */
+  input[type=number],input[type=text],textarea{
+    width:100%;
+    padding:16px;
+    font-size:16px; /* КРИТИЧНО для iOS */
+    border-radius:14px;
+    border:1px solid var(--card-border);
+    background:rgba(0,0,0,0.25);
+    color:var(--text);
+    margin-bottom:12px;
+    font-family:var(--font);
+    -webkit-appearance:none;
+    appearance:none;
+    outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  input[type=number]:focus,input[type=text]:focus,textarea:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-glow);
+  }
+  input::placeholder,textarea::placeholder{color:rgba(255,255,255,0.35);}
+
+  textarea#summaryBox{
+    background:rgba(0,0,0,0.35);
+    border:1px solid var(--card-border);
+    padding:16px;border-radius:14px;
+    width:100%;height:160px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13px;line-height:1.5;
+    resize:none;
+    -webkit-appearance:none;
+  }
+
+  /* Кнопки */
+  button,.btn{
+    width:100%;
+    padding:16px;
+    border-radius:14px;
+    border:none;
+    font-weight:600;font-size:16px;
+    cursor:pointer;
+    font-family:var(--font);
+    color:#fff;
+    transition:transform .1s ease, opacity .2s, box-shadow .2s;
+    -webkit-appearance:none;
+    appearance:none;
+    touch-action:manipulation;
+  }
+  button:active{transform:scale(0.98);}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 10px 24px -8px var(--accent-glow);
+  }
+  .btn-primary:disabled{
+    opacity:0.45;
+    box-shadow:none;
+    cursor:not-allowed;
+  }
+  .btn-secondary{
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--card-border);
+  }
+  .btn-ghost{
+    background:transparent;
+    color:var(--text-dim);
+    border:1px solid var(--card-border);
+  }
+
+  .consent{
+    font-size:12px;color:var(--text-dim);
+    margin:14px 0 4px;
+    display:flex;gap:10px;align-items:flex-start;
+    line-height:1.45;
+    cursor:pointer;
+  }
+  .consent input{
+    margin-top:2px;
+    width:18px;height:18px;flex-shrink:0;
+    accent-color:var(--accent);
+  }
+
+  .nav-row{display:flex;gap:10px;margin-top:18px;}
+  .nav-row button{flex:1;}
+
+  .hint{
+    font-size:12px;color:var(--text-dim);
+    margin-top:8px;text-align:center;
+    min-height:16px;
+  }
+  .hint.ok{color:var(--success);}
+
+  /* Анимация смены шагов */
+  .fade-in{animation:fadeIn .35s ease both;}
+  @keyframes fadeIn{
+    from{opacity:0;transform:translateY(6px);}
+    to{opacity:1;transform:none;}
+  }
+
+  /* Ссылка Telegram на финальном экране */
+  .tg-link{
+    display:block;text-decoration:none;margin-top:10px;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card" id="card"></div>
+  </div>
+
+<script>
+/* ========= КОНФИГУРАЦИЯ ========= */
+const LAWYER_TELEGRAM = 'username';
+const LAWYER_EMAIL    = 'lawyer@example.com';
+const WEBHOOK_URL     = '';
+
+/* ========= ШАГИ ОПРОСНИКА ========= */
+const STEPS = [
+  { id:'intro', icon:'⚖️' },
+  { id:'debt', key:'debt', short:'Сумма долга', icon:'💰',
+    question:'Какая сумма долга?', type:'radio',
+    options:['Менее 300 000 ₽','От 300 000 до 500 000 ₽','От 500 000 до 2 000 000 ₽','Более 2 000 000 ₽'] },
+  { id:'overdue', key:'overdue', short:'Просрочки', icon:'📅',
+    question:'Есть ли просрочки по кредитам или займам?', type:'radio',
+    options:['Да','Нет'] },
+  { id:'property', key:'property', short:'Имущество', icon:'🏠',
+    question:'Какое имущество у вас есть?', type:'checkbox',
+    options:['Недвижимость','Автомобиль','Другое','Имущества нет'], exclusiveOption:'Имущества нет' },
+  { id:'marital', key:'marital', short:'Семейное положение', icon:'💍',
+    question:'Семейное положение', type:'radio',
+    options:['Не женат / не замужем','В браке','В разводе'] },
+  { id:'jointProperty', key:'jointProperty', short:'Совместное имущество', icon:'🤝',
+    question:'Есть совместно нажитое имущество?', type:'radio',
+    options:['Да','Нет'], showIf:a=>a.marital==='В браке' },
+  { id:'jointPropertyType', key:'jointPropertyType', short:'Вид совместного имущества', icon:'📋',
+    question:'Какое именно имущество?', type:'checkbox',
+    options:['Единственное жильё','Автомобиль','Другое'],
+    showIf:a=>a.marital==='В браке' && a.jointProperty==='Да' },
+  { id:'incomeType', key:'incomeType', short:'Тип дохода', icon:'💼',
+    question:'Доход официальный или неофициальный?', type:'radio',
+    options:['Официальный','Неофициальный'] },
+  { id:'incomeAmount', key:'incomeAmount', short:'Доход в месяц', icon:'📈',
+    question:'Сколько вы зарабатываете в месяц?', type:'radio',
+    options:['Менее 30 000 ₽','Более 30 000 ₽'] },
+  { id:'deals', key:'deals', short:'Сделки за 3 года', icon:'📝',
+    question:'Были ли у вас сделки (продажа, дарение имущества) за последние 3 года?', type:'radio',
+    options:['Да','Нет'] },
+  { id:'dealsAmount', key:'dealsAmount', short:'Сумма сделок', icon:'🧾',
+    question:'На какую сумму были сделки?', type:'radio',
+    options:['Менее 500 000 ₽','От 500 000 до 1 000 000 ₽','Более 1 000 000 ₽'],
+    showIf:a=>a.deals==='Да' },
+  { id:'children', key:'children', short:'Дети / иждивенцы', icon:'👶',
+    question:'Есть несовершеннолетние дети или иждивенцы?', type:'radio',
+    options:['Да','Нет'] },
+  { id:'childrenCount', key:'childrenCount', short:'Количество', icon:'🔢',
+    question:'Сколько детей или иждивенцев?', type:'number',
+    showIf:a=>a.children==='Да' },
+  { id:'contact', icon:'📞' },
+  { id:'success', icon:'✅' }
+];
+
+const DEPENDENTS = {
+  marital:['jointProperty','jointPropertyType'],
+  jointProperty:['jointPropertyType'],
+  deals:['dealsAmount'],
+  children:['childrenCount']
+};
+
+/* ========= СОСТОЯНИЕ ========= */
+let answers = {};
+let current = 0;
+let lastSummary = '';
+
+/* ========= УТИЛИТЫ ========= */
+const isVisible = s => !s.showIf || s.showIf(answers);
+const visibleList = () => STEPS.filter(isVisible);
+
+function goTo(delta){
+  let idx = current;
+  do { idx += delta; } while (idx>=0 && idx<STEPS.length && !isVisible(STEPS[idx]));
+  if (idx>=0 && idx<STEPS.length){ current = idx; render(); }
+}
+
+function clearDependents(key){
+  const deps = DEPENDENTS[key];
+  if(!deps) return;
+  deps.forEach(d=>{ delete answers[d]; });
+}
+
+function setRadio(stepIdx, value){
+  const step = STEPS[stepIdx];
+  answers[step.key] = value;
+  clearDependents(step.key);
+  render();
+}
+
+function setCheckbox(stepIdx, value, checked){
+  const step = STEPS[stepIdx];
+  let arr = Array.isArray(answers[step.key]) ? answers[step.key].slice() : [];
+  if(step.exclusiveOption){
+    if(value === step.exclusiveOption){
+      arr = checked ? [step.exclusiveOption] : [];
+    } else {
+      arr = arr.filter(v=>v!==step.exclusiveOption);
+      if(checked) arr.push(value); else arr = arr.filter(v=>v!==value);
+    }
+  } else {
+    if(checked) arr.push(value); else arr = arr.filter(v=>v!==value);
+  }
+  answers[step.key] = arr;
+  render();
+}
+
+function isStepValid(step){
+  if(!step) return false;
+  if(step.type==='radio') return answers[step.key]!==undefined && answers[step.key]!=='';
+  if(step.type==='checkbox') return Array.isArray(answers[step.key]) && answers[step.key].length>0;
+  if(step.type==='number'){
+    const n = Number(answers[step.key]);
+    return !isNaN(n) && n>0;
+  }
+  return true;
+}
+
+function buildSummary(){
+  const lines = STEPS
+    .filter(s=>s.key && isVisible(s) && answers[s.key]!==undefined && answers[s.key]!=='')
+    .map(s=>{
+      let val = answers[s.key];
+      if(Array.isArray(val)) val = val.join(', ');
+      return `${s.short}: ${val}`;
+    });
+  lines.push(`Контакт: ${answers.contact || '—'}`);
+  return `Заявка — предварительная оценка ситуации\n\n${lines.join('\n')}`;
+}
+
+async function submit(){
+  lastSummary = buildSummary();
+  const btn = document.getElementById('submitBtn');
+  if(btn){ btn.disabled = true; btn.textContent = 'Отправка…'; }
+
+  if(WEBHOOK_URL){
+    try{
+      await fetch(WEBHOOK_URL,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(answers)
+      });
+    }catch(e){ /* тихо */ }
+  }
+  goTo(1);
+}
+
+/* ========= КОПИРОВАНИЕ С ПОЛНЫМ FALLBACK ========= */
+async function copySummary(){
+  const box = document.getElementById('summaryBox');
+  const hint = document.getElementById('copyHint');
+  const show = (msg, ok=false)=>{
+    if(!hint) return;
+    hint.textContent = msg;
+    hint.classList.toggle('ok', ok);
+    setTimeout(()=>{ if(hint.textContent===msg) hint.textContent=''; }, 2000);
+  };
+
+  try{
+    if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(lastSummary);
+    } else {
+      // Фолбэк для iOS WebView / non-secure context
+      box.style.display='block';
+      box.focus();
+      box.select();
+      box.setSelectionRange(0, lastSummary.length);
+      const ok = document.execCommand('copy');
+      if(!ok) throw new Error('execCommand failed');
+    }
+    show('Скопировано ✓', true);
+  }catch(e){
+    // Последний шанс — просто выделить, чтобы пользователь скопировал сам
+    box.style.display='block';
+    box.focus();
+    box.select();
+    show('Выделите и скопируйте вручную', false);
+  }
+}
+
+/* ========= РЕНДЕР ========= */
+function renderOptionsHtml(step){
+  const type = step.type === 'checkbox' ? 'checkbox' : 'radio';
+  const stepIdx = STEPS.indexOf(step);
+  return step.options.map(opt=>{
+    const checked = type==='radio'
+      ? answers[step.key]===opt
+      : (Array.isArray(answers[step.key]) && answers[step.key].includes(opt));
+    const safeOpt = opt.replace(/'/g,"\\'").replace(/"/g,'&quot;');
+    const handler = type==='radio'
+      ? `setRadio(${stepIdx},'${safeOpt}')`
+      : `setCheckbox(${stepIdx},'${safeOpt}',this.checked)`;
+    return `<label class="option ${checked?'selected':''}" data-type="${type}">
+      <input type="${type}" name="${step.id}" value="${opt}" ${checked?'checked':''} onchange="${handler}">
+      <div class="mark"></div>
+      <span>${opt}</span>
+    </label>`;
+  }).join('');
+}
+
+function render(){
+  const card = document.getElementById('card');
+  const step = STEPS[current];
+  const vis = visibleList();
+  const idxInVis = vis.indexOf(step);
+  const totalQuestions = Math.max(1, vis.length - 2);
+  const pct = Math.round((idxInVis/totalQuestions)*100);
+
+  // Плавная смена содержимого
+  card.classList.remove('fade-in');
+  void card.offsetWidth; // перезапуск анимации
+  card.classList.add('fade-in');
+
+  /* --- INTRO --- */
+  if(step.id==='intro'){
+    card.innerHTML = `
+      <div class="step-icon">${step.icon||'⚖️'}</div>
+      <h1 class="intro-title">Предварительная оценка ситуации</h1>
+      <p class="intro-text">Ответьте на несколько вопросов — это займёт пару минут. Вся информация конфиденциальна.</p>
+      <button class="btn-primary" id="startBtn">Начать</button>
+    `;
+    document.getElementById('startBtn').onclick = ()=>goTo(1);
+    return;
+  }
+
+  /* --- CONTACT --- */
+  if(step.id==='contact'){
+    const contactVal = answers.contact || '';
+    const consentChecked = answers.consent === true;
+    card.innerHTML = `
+      <div class="dossier-num">${String(idxInVis).padStart(2,'0')}</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="step-icon">${step.icon||'📞'}</div>
+      <h2 class="question">Как с вами связаться?</h2>
+      <input type="text" id="contactInput" inputmode="text" autocomplete="name"
+             placeholder="Telegram, телефон или email" value="${contactVal.replace(/"/g,'&quot;')}">
+      <label class="consent">
+        <input type="checkbox" id="consentBox" ${consentChecked?'checked':''}>
+        <span>Я даю согласие на обработку персональных данных</span>
+      </label>
+      <div class="nav-row">
+        <button class="btn-secondary" id="backBtn">Назад</button>
+        <button class="btn-primary" id="submitBtn" ${(contactVal && consentChecked)?'':'disabled'}>Отправить</button>
+      </div>
+    `;
+    document.getElementById('backBtn').onclick = ()=>goTo(-1);
+    document.getElementById('submitBtn').onclick = submit;
+    document.getElementById('contactInput').oninput = e=>{
+      answers.contact = e.target.value.trim();
+      refreshSubmit();
+    };
+    document.getElementById('consentBox').onchange = e=>{
+      answers.consent = e.target.checked;
+      refreshSubmit();
+    };
+    return;
+  }
+
+  /* --- SUCCESS --- */
+  if(step.id==='success'){
+    const tgHref = `https://t.me/${LAWYER_TELEGRAM}`;
+    card.innerHTML = `
+      <div class="step-icon">${step.icon||'✅'}</div>
+      <h1 class="intro-title">Заявка готова</h1>
+      <p class="intro-text">Скопируйте текст и отправьте его юристу в Telegram — ответим в ближайшее время.</p>
+      <textarea id="summaryBox" readonly>${lastSummary.replace(/</g,'&lt;')}</textarea>
+      <button class="btn-primary" id="copyBtn">Скопировать текст</button>
+      <div class="hint" id="copyHint"></div>
+      <a class="tg-link" href="${tgHref}" target="_blank" rel="noopener">
+        <button class="btn-secondary" type="button">Написать в Telegram</button>
+      </a>
+    `;
+    document.getElementById('copyBtn').onclick = copySummary;
+    return;
+  }
+
+  /* --- ОБЫЧНЫЙ ШАГ --- */
+  const valid = isStepValid(step);
+  const inputHtml = step.type==='number'
+    ? `<input type="number" inputmode="numeric" id="numInput" placeholder="Введите число" value="${answers[step.key]||''}">`
+    : `<div class="options">${renderOptionsHtml(step)}</div>`;
+
+  card.innerHTML = `
+    <div class="dossier-num">${String(idxInVis).padStart(2,'0')}</div>
+    <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="step-icon">${step.icon||'❓'}</div>
+    <h2 class="question">${step.question}</h2>
+    ${inputHtml}
+    <div class="nav-row">
+      <button class="btn-secondary" id="backBtn">Назад</button>
+      <button class="btn-primary" id="nextBtn" ${valid?'':'disabled'}>Далее</button>
+    </div>
+  `;
+
+  document.getElementById('backBtn').onclick = ()=>goTo(-1);
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.onclick = ()=>goTo(1);
+
+  if(step.type==='number'){
+    const numInput = document.getElementById('numInput');
+    numInput.oninput = e=>{
+      answers[step.key] = e.target.value;
+      nextBtn.disabled = !isStepValid(step);
+    };
+    numInput.focus();
+  }
+}
+
+function refreshSubmit(){
+  const btn = document.getElementById('submitBtn');
+  if(!btn) return;
+  btn.disabled = !(answers.contact && answers.consent);
+}
+
+render();
+</script>
+</body>
+</html>
