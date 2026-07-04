@@ -12,13 +12,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #10151a;
-    --bg-glow: #1c2b28;
-    --surface: #171e24;
-    --surface-2: #1e262d;
+    --bg: #0b0f13;
+    --surface: rgba(23,30,36,0.68);
+    --surface-2: rgba(255,255,255,0.035);
     --border: rgba(201,209,216,0.10);
     --border-strong: rgba(201,209,216,0.20);
     --accent: #8fae9c;
+    --accent-light: #a9c4b5;
     --accent-strong: #6f9483;
     --accent-soft: rgba(143,174,156,0.16);
     --gold: #c9a878;
@@ -28,7 +28,7 @@
     --text-faint: #78827c;
     --danger: #d98a7a;
     --danger-soft: rgba(217,138,122,0.14);
-    --radius: 22px;
+    --radius: 24px;
     --radius-sm: 13px;
     --font-display: 'Fraunces', Georgia, serif;
     --font-body: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -56,26 +56,54 @@
       calc(var(--safe-right) + 16px)
       calc(var(--safe-bottom) + 16px)
       calc(var(--safe-left) + 16px);
-    background-image: radial-gradient(circle at 50% -10%, var(--bg-glow), transparent 55%);
+    background-image:
+      radial-gradient(560px circle at 12% -8%, rgba(143,174,156,0.13), transparent 60%),
+      radial-gradient(480px circle at 105% 15%, rgba(201,168,120,0.07), transparent 55%),
+      radial-gradient(640px circle at 50% 115%, rgba(28,43,40,0.9), transparent 60%);
     overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
   }
 
   .stage{ width:100%; max-width:460px; margin:auto 0; }
 
   .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 28px 24px 24px; box-shadow: 0 25px 60px -15px rgba(0,0,0,0.55);
+    background: var(--surface);
+    background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 28px);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 34px 26px 28px;
+    box-shadow: 0 25px 60px -15px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.05);
     animation: cardIn .35s cubic-bezier(.2,.8,.2,1);
   }
   @keyframes cardIn{ from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
 
-  /* ===== Бренд-шапка (постоянный элемент "рядом с вами") ===== */
+  /* ===== Переходы между шагами (fade + slide) ===== */
+  .step-anim{ animation-duration:.34s; animation-timing-function:cubic-bezier(.2,.8,.2,1); animation-fill-mode:both; }
+  .step-anim.step-fwd{ animation-name: stepInFwd; }
+  .step-anim.step-back{ animation-name: stepInBack; }
+  .step-anim.step-fade{ animation-name: stepInFade; }
+  @keyframes stepInFwd{ from{opacity:0; transform:translateX(16px)} to{opacity:1; transform:none} }
+  @keyframes stepInBack{ from{opacity:0; transform:translateX(-16px)} to{opacity:1; transform:none} }
+  @keyframes stepInFade{ from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+
+  /* ===== Бренд-шапка ===== */
   .brandbar{
     display:flex; align-items:center; justify-content:space-between;
-    margin-bottom:18px;
+    margin-bottom:22px;
+  }
+  .brand-left{ display:flex; align-items:center; gap:8px; }
+  .brand-mark{
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    width:22px; height:22px; border-radius:7px; border:1px solid var(--gold);
+    color:var(--gold); font-family:var(--font-display); font-size:12px; font-weight:600;
   }
   .wordmark{ font-family:var(--font-display); font-size:15px; font-weight:600; letter-spacing:0.01em; color:var(--text); }
-  .wordmark::after{ content:''; display:inline-block; width:5px; height:5px; border-radius:50%; background:var(--gold); margin-left:5px; vertical-align:middle; }
+  .a11y-toggle{
+    width:auto; padding:6px 10px; font-size:12px; font-weight:700; letter-spacing:0.01em;
+    background:none; border:1px solid var(--border-strong); color:var(--text-dim); border-radius:9px;
+    cursor:pointer;
+  }
+  .a11y-toggle[aria-pressed="true"]{ color:var(--gold); border-color:var(--gold); }
+  .a11y-toggle:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
   /* ===== Крупный аватар на интро ===== */
   .avatar-lg{
@@ -101,9 +129,10 @@
   .case-tab-label{ font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; text-align:center; }
   .case-tab-label.is-active{ color:var(--accent); }
   .case-tab-track{ height:4px; border-radius:2px; background:rgba(255,255,255,0.06); overflow:hidden; }
-  .case-tab-fill{ height:100%; background:var(--accent); border-radius:2px; transition:width .35s ease; }
-  .case-tab-fill.done{ background:var(--gold); }
-  .step-counter{ font-size:11.5px; color:var(--text-faint); text-align:center; margin:10px 0 20px; }
+  .case-tab-fill{ height:100%; background:linear-gradient(90deg, var(--accent-strong), var(--accent-light)); border-radius:2px; transition:width .35s ease; box-shadow:0 0 6px rgba(143,174,156,0.45); }
+  .case-tab-fill.done{ background:var(--gold); box-shadow:0 0 6px rgba(201,168,120,0.4); }
+  .step-counter{ font-size:11.5px; color:var(--text-faint); text-align:center; margin:12px 0 24px; }
+  .step-counter .case-no{ color:var(--gold); font-family:var(--font-mono); letter-spacing:0.02em; }
 
   /* ===== Опции (доступные radio/checkbox) ===== */
   .options{ display:flex; flex-direction:column; gap:9px; }
@@ -115,7 +144,7 @@
     user-select:none; font-size:15px;
   }
   .opt-label:active{ transform:scale(0.985); }
-  .opt-input:checked + .opt-label{ border-color:var(--accent); background:var(--accent-soft); }
+  .opt-input:checked + .opt-label{ border-color:var(--accent); background:var(--accent-soft); box-shadow:0 4px 16px -8px rgba(143,174,156,0.5); }
   .opt-input:focus-visible + .opt-label{ outline:2px solid var(--accent); outline-offset:2px; }
   .opt-mark{
     flex-shrink:0; width:18px; height:18px; border-radius:50%; border:1.5px solid var(--border-strong);
@@ -174,7 +203,9 @@
   button{
     width:100%; padding:16px; border-radius:var(--radius-sm); border:none;
     font-weight:600; font-size:15.5px; cursor:pointer; font-family:var(--font-body);
-    background:var(--accent); color:#0d1210; transition:transform .1s, opacity .15s;
+    background:linear-gradient(135deg, var(--accent-light), var(--accent-strong)); color:#0d1210;
+    box-shadow:0 10px 24px -10px rgba(143,174,156,0.55);
+    transition:transform .1s, opacity .15s, box-shadow .15s;
     -webkit-appearance:none; appearance:none; touch-action:manipulation;
   }
   button:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
@@ -253,6 +284,31 @@
   .legal-panel{ display:none; }
   .legal-panel.active{ display:block; }
   .legal-meta{ font-size:12px; color:var(--text-faint); margin-bottom:16px; }
+
+  /* ===== Режим для слабовидящих ===== */
+  body.a11y-mode{ background-image:none; background-color:#000; }
+  body.a11y-mode .card{
+    background:#0d1210; backdrop-filter:none; -webkit-backdrop-filter:none;
+    background-image:none; border:1px solid #ffffff; box-shadow:none;
+  }
+  body.a11y-mode, body.a11y-mode .sub, body.a11y-mode .step-counter, body.a11y-mode .combo-group-title,
+  body.a11y-mode .case-tab-label, body.a11y-mode .term-box, body.a11y-mode .next-info, body.a11y-mode .hint,
+  body.a11y-mode .legal-body p{
+    color:#ffffff !important;
+  }
+  body.a11y-mode h1{ font-size:25px; }
+  body.a11y-mode .sub{ font-size:16px; }
+  body.a11y-mode .opt-label, body.a11y-mode .chip-label{ font-size:17px; padding:18px; border-width:2px; border-color:#ffffff; background:#141a17; }
+  body.a11y-mode .opt-mark{ width:22px; height:22px; border-width:2px; border-color:#ffffff; }
+  body.a11y-mode .opt-input:checked + .opt-label{ background:#1c2b24; border-color:var(--accent-light); box-shadow:none; }
+  body.a11y-mode input[type=text]{ font-size:17px; border-width:2px; border-color:#ffffff; background:#141a17; }
+  body.a11y-mode input::placeholder{ font-size:15px; color:#c7cfca; }
+  body.a11y-mode button{ font-size:17px; padding:18px; background:var(--accent-light); box-shadow:none; }
+  body.a11y-mode .btn-secondary{ border-width:2px; border-color:#ffffff; }
+  body.a11y-mode .case-tab-fill, body.a11y-mode .case-tab-fill.done{ box-shadow:none; }
+  body.a11y-mode *:focus-visible{ outline:3px solid var(--gold) !important; outline-offset:2px; }
+  body.a11y-mode .step-anim{ animation:none !important; }
+  body.a11y-mode .legal-sheet{ background:#0d1210; border-width:2px; border-color:#ffffff; }
 </style>
 </head>
 <body>
@@ -270,11 +326,11 @@
       <button class="legal-tab" role="tab" aria-selected="false" onclick="switchLegalTab('privacy', this)">Политика конфиденциальности</button>
     </div>
     <div class="legal-body">
-      <div class="legal-meta"><b style="color:var(--text-dim)">Оператор персональных данных:</b> Давид Агаян &middot; сайт solvida.ru</div>
+      <div class="legal-meta"><b style="color:var(--text-dim)">Оператор персональных данных:</b> Филатов Артём Игоревич &middot; сайт solvida.ru</div>
 
       <div class="legal-panel active" id="legalPanel-consent">
         <h1>Согласие на обработку персональных данных</h1>
-        <p>Физическое лицо, оставляя заявку через форму обратной связи на сайте Solvida (далее — Сайт), действуя свободно, своей волей и в своём интересе, предоставляет согласие Оператору на обработку своих персональных данных на следующих условиях:</p>
+        <p>Физическое лицо, оставляя заявку через форму обратной связи на сайте Solvida (далее — Сайт), действуя свободно, своей волей и в своём интересе, предоставляет согласие Оператору — Филатову Артёму Игоревичу — на обработку своих персональных данных на следующих условиях:</p>
         <ol>
           <li>Согласие даётся на обработку персональных данных как без использования средств автоматизации, так и с их использованием.</li>
           <li>Согласие даётся на обработку следующих данных, указанных Пользователем в форме связи: контактные данные (Telegram, WhatsApp, номер телефона, адрес электронной почты или иной указанный Пользователем способ связи).</li>
@@ -290,7 +346,7 @@
         <h1>Политика в отношении обработки персональных данных</h1>
 
         <h2>1. Общие положения</h2>
-        <p>1.1. Настоящая Политика разработана в соответствии с требованиями Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных» и определяет порядок обработки персональных данных и меры по обеспечению их безопасности, предпринимаемые Оператором сайта Solvida.</p>
+        <p>1.1. Настоящая Политика разработана в соответствии с требованиями Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных» и определяет порядок обработки персональных данных и меры по обеспечению их безопасности, предпринимаемые Оператором сайта Solvida — физическим лицом Филатовым Артёмом Игоревичем.</p>
         <p>1.2. Оператор ставит важнейшей целью и условием осуществления своей деятельности соблюдение прав и свобод человека и гражданина при обработке его персональных данных, в том числе защиты прав на неприкосновенность частной жизни, личную и семейную тайну.</p>
         <p>1.3. Настоящая Политика применяется ко всей информации, которую Оператор может получить о посетителях сайта Solvida.</p>
 
@@ -384,6 +440,8 @@ let lastSummary = '';
 let submissionState = null; // 'sent' | 'manual' | null
 let isNavigating = false;
 let resumeDismissed = false;
+let navDirection = 0;      // -1 назад, 1 вперёд, 0 без сдвига (только fade)
+let a11yMode = false;
 
 /* ========= ПОСТРОЕНИЕ ПЛОСКОГО СПИСКА С УЧЁТОМ ВЕТВЛЕНИЙ ========= */
 function getFlatSteps() {
@@ -401,6 +459,45 @@ function getFlatSteps() {
 }
 
 function esc(str){ return String(str).replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+/* ========= НОМЕР ДЕЛА (визуальная деталь айдентики) =========
+   Не настоящий трек-номер — просто счётчик, который растёт с каждой
+   новой заявкой на этом устройстве, чтобы создавать ощущение потока дел.
+   Стартует примерно с 1000. Хранится в localStorage, поэтому переживает
+   закрытие вкладки; в саму заявку юристу не попадает. */
+const CASE_COUNTER_BASE = 1000;
+function getCaseNumber(){
+  let n = null;
+  try{ n = sessionStorage.getItem('solvida_case_no'); }catch(e){}
+  if(!n){
+    n = String(nextCaseCounter());
+    try{ sessionStorage.setItem('solvida_case_no', n); }catch(e){}
+  }
+  return n;
+}
+function nextCaseCounter(){
+  try{
+    let stored = parseInt(localStorage.getItem('solvida_case_counter'), 10);
+    if(isNaN(stored) || stored < CASE_COUNTER_BASE) stored = CASE_COUNTER_BASE;
+    stored += 1;
+    localStorage.setItem('solvida_case_counter', String(stored));
+    return stored;
+  }catch(e){
+    return CASE_COUNTER_BASE + Math.floor(Math.random() * 50);
+  }
+}
+
+/* ========= РЕЖИМ ДЛЯ СЛАБОВИДЯЩИХ ========= */
+function initA11y(){
+  try{ a11yMode = localStorage.getItem('solvida_a11y') === '1'; }catch(e){}
+  document.body.classList.toggle('a11y-mode', a11yMode);
+}
+function toggleA11y(){
+  a11yMode = !a11yMode;
+  document.body.classList.toggle('a11y-mode', a11yMode);
+  try{ localStorage.setItem('solvida_a11y', a11yMode ? '1' : '0'); }catch(e){}
+  render();
+}
 
 /* ========= СОХРАНЕНИЕ ПРОГРЕССА (в рамках вкладки) ========= */
 function saveProgress(){
@@ -425,9 +522,11 @@ function clearSavedProgress(){
 function nav(d){
   if(isNavigating) return;
   isNavigating = true;
+  navDirection = d > 0 ? 1 : -1;
   const flat = getFlatSteps();
   current = Math.max(0, Math.min(flat.length - 1, current + d));
   render();
+  navDirection = 0;
   saveProgress();
   setTimeout(() => { isNavigating = false; }, 250);
 }
@@ -435,6 +534,8 @@ function nav(d){
 function resetAll(){
   answers = {}; current = 0; submissionState = null; lastSummary = ''; resumeDismissed = true;
   clearSavedProgress();
+  try{ sessionStorage.removeItem('solvida_case_no'); }catch(e){}
+  navDirection = 0;
   render();
 }
 
@@ -443,11 +544,12 @@ function render(){
   const card = document.getElementById('card');
   const flat = getFlatSteps();
   const step = flat[Math.min(current, flat.length - 1)];
+  let content = '';
 
   if(step.id === 'intro'){
     const saved = !resumeDismissed ? loadSavedProgress() : null;
     const hasResume = saved && saved.answers && Object.keys(saved.answers).length > 0;
-    card.innerHTML = `
+    content = `
       ${brandbar()}
       <div class="avatar-lg">
         <img src="${LAWYER_PHOTO_URL}" alt="${esc(LAWYER_NAME)}" onerror="this.parentElement.innerHTML='👨‍💼'">
@@ -468,12 +570,13 @@ function render(){
           </div>
         </div>` : `<button onclick="nav(1)">Начать</button>`}
     `;
+    card.innerHTML = wrapAnim(content);
   }
 
   else if(step.id === 'contact'){
     const contactVal = answers.contact || '';
     const consentChecked = answers.consent === true;
-    card.innerHTML = `
+    content = `
       ${brandbar()}
       ${caseTabs(flat)}
       <h1>Куда прислать результат?</h1>
@@ -488,6 +591,7 @@ function render(){
       <button id="submitBtn" onclick="submitForm()" ${(!contactVal || !consentChecked) ? 'disabled' : ''}>Отправить юристу</button>
       <button class="btn-secondary" onclick="nav(-1)">Назад</button>
     `;
+    card.innerHTML = wrapAnim(content);
     const contactInput = document.getElementById('contact');
     const consentBox = document.getElementById('consent');
     const submitBtn = document.getElementById('submitBtn');
@@ -499,9 +603,9 @@ function render(){
 
   else if(step.id === 'success'){
     if(submissionState === 'sent'){
-      card.innerHTML = `
+      content = `
         ${brandbar()}
-        <svg class="status-icon" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="25" stroke="var(--accent)" stroke-width="2"/><path d="M15 27l7 7 15-15" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="status-icon" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="25" stroke="var(--gold)" stroke-width="2"/><path d="M15 27l7 7 15-15" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h1 style="text-align:center">Заявка отправлена</h1>
         <p class="sub" style="text-align:center">${esc(LAWYER_NAME)} получил${LAWYER_NAME.endsWith('а')?'а':''} вашу заявку.</p>
         <div class="next-info">Юрист свяжется с вами по указанному контакту ${esc(RESPONSE_TIME)}. Если срочно — можете написать первыми.</div>
@@ -509,7 +613,7 @@ function render(){
         <button class="btn-ghost" onclick="resetAll()">Заполнить новую заявку</button>
       `;
     } else {
-      card.innerHTML = `
+      content = `
         ${brandbar()}
         <h1>Заявка сформирована</h1>
         <p class="sub">Автоматическая отправка сейчас недоступна — отправьте данные юристу вручную, это займёт 10 секунд.</p>
@@ -521,24 +625,35 @@ function render(){
         <button class="btn-ghost" onclick="resetAll()">Заполнить новую заявку</button>
       `;
     }
+    card.innerHTML = wrapAnim(content);
   }
 
   else {
     // обычный вопрос
-    card.innerHTML = `
+    content = `
       ${brandbar()}
       ${caseTabs(flat, step)}
       ${renderQuestion(step)}
       <button class="btn-secondary" onclick="nav(-1)">Назад</button>
     `;
+    card.innerHTML = wrapAnim(content);
     wireQuestion(step);
   }
+}
+
+function wrapAnim(html){
+  const cls = navDirection > 0 ? 'step-fwd' : navDirection < 0 ? 'step-back' : 'step-fade';
+  return `<div class="step-anim ${cls}">${html}</div>`;
 }
 
 function brandbar(){
   return `
     <div class="brandbar">
-      <span class="wordmark">Solvida</span>
+      <span class="brand-left">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="wordmark">Solvida</span>
+      </span>
+      <button type="button" class="a11y-toggle" aria-pressed="${a11yMode ? 'true' : 'false'}" onclick="toggleA11y()" title="Версия для слабовидящих">Aa</button>
     </div>
   `;
 }
@@ -564,7 +679,7 @@ function caseTabs(flat, currentStep){
   if(currentStep && currentStep.chapterIdx !== undefined){
     const chapterSteps = getFlatSteps().filter(s => s.chapterId !== undefined);
     const pos = chapterSteps.findIndex(s => s.key === currentStep.key);
-    counter = `<div class="step-counter">Вопрос ${pos + 1} из ${chapterSteps.length}</div>`;
+    counter = `<div class="step-counter">Вопрос ${pos + 1} из ${chapterSteps.length} · <span class="case-no">Дело № ${getCaseNumber()}</span></div>`;
   }
   return `<div class="case-tabs">${tabs}</div>${counter}`;
 }
@@ -807,6 +922,7 @@ async function copySummary(){
   }
 }
 
+initA11y();
 render();
 </script>
 </body>
